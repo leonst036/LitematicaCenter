@@ -2,7 +2,7 @@
 ---
 ## ✨ Features
 *   🔍 **Auto-Detection**: Asynchronously scans nearby chunks to locate world structures matching your loaded schematic.
-*   🧠 **Smart Fingerprinting**: Compiles unique anchor and offset block signatures, validating matches with **80%+ similarity** to prevent false positives.
+*   🧠 **Smart Fingerprinting**: Compiles unique anchor and offset block signatures, validating matches with **80%+ similarity** (You can change it in Mod Menu) to prevent false positives.
 *   🔄 **Rotation Support**: Automatically detects all four horizontal rotations (`0°`, `90°`, `180°`, `270°`) and calculates the exact schematic origin.
 *   ⚡ **Lag-Free**: Scanning runs entirely on a background daemon thread, keeping your in-game FPS completely smooth.
 *   🛡️ **100% Client-Side**: Safe to use on survival servers, Realms, and singleplayer.
