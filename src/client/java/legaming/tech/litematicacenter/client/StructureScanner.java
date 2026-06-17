@@ -1,13 +1,13 @@
 package legaming.tech.litematicacenter.client;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.client.player.LocalPlayer;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,9 +25,9 @@ public class StructureScanner {
 
     public static class ScanResult {
         private final BlockPos matchedOrigin;
-        private final BlockRotation matchedRotation;
+        private final Rotation matchedRotation;
 
-        public ScanResult(BlockPos matchedOrigin, BlockRotation matchedRotation) {
+        public ScanResult(BlockPos matchedOrigin, Rotation matchedRotation) {
             this.matchedOrigin = matchedOrigin;
             this.matchedRotation = matchedRotation;
         }
@@ -36,12 +36,12 @@ public class StructureScanner {
             return matchedOrigin;
         }
 
-        public BlockRotation getMatchedRotation() {
+        public Rotation getMatchedRotation() {
             return matchedRotation;
         }
     }
 
-    public BlockPos rotateOffset(BlockPos offset, BlockRotation rotation) {
+    public BlockPos rotateOffset(BlockPos offset, Rotation rotation) {
         switch (rotation) {
             case NONE: return offset;
             case CLOCKWISE_90: return new BlockPos(-offset.getZ(), offset.getY(), offset.getX());
@@ -52,19 +52,19 @@ public class StructureScanner {
     }
 
     public void scanAsync(
-        ClientWorld world,
+        ClientLevel world,
         StructureFingerprint fingerprint,
         Consumer<ScanResult> onMatchFound
     ) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientPlayerEntity player = client.player;
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
         if (player == null) return;
         
-        BlockPos playerPos = player.getBlockPos();
+        BlockPos playerPos = player.blockPosition();
         
         executor.submit(() -> {
             try {
-                int renderDistance = MinecraftClient.getInstance().options.getViewDistance().getValue();
+                int renderDistance = Minecraft.getInstance().options.renderDistance().get();
                 int playerChunkX = playerPos.getX() >> 4;
                 int playerChunkZ = playerPos.getZ() >> 4;
 
@@ -75,17 +75,18 @@ public class StructureScanner {
                         int chunkX = playerChunkX + dx;
                         int chunkZ = playerChunkZ + dz;
 
-                        WorldChunk chunk = world.getChunkManager().getWorldChunk(chunkX, chunkZ, false);
+                        LevelChunk chunk = world.getChunkSource().getChunk(chunkX, chunkZ, false);
                         if (chunk == null) continue;
                         
-                        ChunkSection[] sections = chunk.getSectionArray();
+                        LevelChunkSection[] sections = chunk.getSections();
                         for (int sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
-                            ChunkSection section = sections[sectionIndex];
-                            if (section.isEmpty()) continue;
+                            LevelChunkSection section = sections[sectionIndex];
+                            if (section.hasOnlyAir()) continue;
 
-                            int sectionY = chunk.getBottomY() + (sectionIndex << 4);
+                            int sectionY = chunk.getMinY() + (sectionIndex << 4);
 
                             for (int x = 0; x <= 15; x++) {
+                                // Scanning inside section (16x16x16)
                                 for (int y = 0; y <= 15; y++) {
                                     for (int z = 0; z <= 15; z++) {
                                         int worldX = (chunkX << 4) + x;
@@ -96,13 +97,13 @@ public class StructureScanner {
                                         BlockState state = section.getBlockState(x, y, z);
 
                                         if (state.getBlock() == fingerprint.getAnchorBlock()) {
-                                            BlockRotation matchedRotation = verifyCandidate(world, blockPos, fingerprint);
+                                            Rotation matchedRotation = verifyCandidate(world, blockPos, fingerprint);
                                             if (matchedRotation != null) {
                                                 BlockPos rotatedLocalAnchor = rotateOffset(fingerprint.getAnchorLocalPos(), matchedRotation);
                                                 BlockPos matchedOrigin = blockPos.subtract(rotatedLocalAnchor);
 
                                                 ScanResult result = new ScanResult(matchedOrigin, matchedRotation);
-                                                MinecraftClient.getInstance().execute(() -> {
+                                                Minecraft.getInstance().execute(() -> {
                                                     onMatchFound.accept(result);
                                                 });
                                                 return;
@@ -120,14 +121,14 @@ public class StructureScanner {
         });
     }
 
-    private BlockRotation verifyCandidate(
-        ClientWorld world,
+    private Rotation verifyCandidate(
+        ClientLevel world,
         BlockPos candidatePos,
         StructureFingerprint fingerprint
     ) {
         double similarityThreshold = LitematicaCenterConfig.INSTANCE.getData().getSimilarityThreshold();
 
-        for (BlockRotation rotation : BlockRotation.values()) {
+        for (Rotation rotation : Rotation.values()) {
             int matchCount = 0;
             int totalOffsets = fingerprint.getVerifyOffsets().size();
 
@@ -135,9 +136,9 @@ public class StructureScanner {
 
             for (StructureFingerprint.VerifyOffset verifyOffset : fingerprint.getVerifyOffsets()) {
                 BlockPos rotatedOffset = rotateOffset(verifyOffset.getOffset(), rotation);
-                BlockPos targetPos = candidatePos.add(rotatedOffset);
+                BlockPos targetPos = candidatePos.offset(rotatedOffset);
 
-                if (world.isInBuildLimit(targetPos)) {
+                if (!world.isOutsideBuildHeight(targetPos)) {
                     BlockState state = world.getBlockState(targetPos);
                     if (state.getBlock() == verifyOffset.getBlock()) {
                         matchCount++;

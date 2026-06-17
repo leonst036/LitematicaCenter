@@ -1,12 +1,12 @@
 package legaming.tech.litematicacenter.client
 
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.gui.widget.ButtonWidget
-import net.minecraft.client.gui.widget.SliderWidget
-import net.minecraft.text.Text
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.AbstractSliderButton
+import net.minecraft.network.chat.Component
 
-class ModConfigScreen(private val parent: Screen) : Screen(Text.literal("LitematicaCenter Config")) {
+class ModConfigScreen(private val parent: Screen) : Screen(Component.literal("LitematicaCenter Config")) {
 
     private lateinit var slider: SimilaritySlider
 
@@ -25,82 +25,82 @@ class ModConfigScreen(private val parent: Screen) : Screen(Text.literal("Litemat
         ) { newValue ->
             LitematicaCenterConfig.data.similarityThreshold = newValue
         }
-        addDrawableChild(slider)
+        addRenderableWidget(slider)
 
         // Reset to Default button
-        addDrawableChild(
-            ButtonWidget.builder(Text.literal("Reset to Default")) { _ ->
-                slider.setValue(0.8)
+        addRenderableWidget(
+            Button.builder(Component.literal("Reset to Default")) { _ ->
+                slider.setSliderValue(0.8)
                 LitematicaCenterConfig.data.similarityThreshold = 0.8
             }
-                .dimensions(centerX - 100, centerY + 20, 200, 20)
+                .bounds(centerX - 100, centerY + 20, 200, 20)
                 .build()
         )
 
         // Save and Back button
-        addDrawableChild(
-            ButtonWidget.builder(Text.literal("Save and Back")) { _ ->
+        addRenderableWidget(
+            Button.builder(Component.literal("Save and Back")) { _ ->
                 LitematicaCenterConfig.save()
-                client?.setScreen(parent)
+                minecraft?.setScreen(parent)
             }
-                .dimensions(centerX - 100, centerY + 50, 200, 20)
+                .bounds(centerX - 100, centerY + 50, 200, 20)
                 .build()
         )
     }
 
-    override fun render(drawContext: DrawContext, mouseX: Int, mouseY: Int, delta: Float) {
-        renderBackground(drawContext, mouseX, mouseY, delta)
-        super.render(drawContext, mouseX, mouseY, delta)
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        extractBackground(drawContext, mouseX, mouseY, delta)
+        super.extractRenderState(drawContext, mouseX, mouseY, delta)
 
         // Draw the title
-        drawContext.drawCenteredTextWithShadow(
-            textRenderer,
+        drawContext.centeredText(
+            font,
             title,
             width / 2,
             height / 2 - 50,
-            0xFFFFFF
+            0xFFFFFFFF.toInt()
         )
         
         // Draw description text for user
-        drawContext.drawCenteredTextWithShadow(
-            textRenderer,
-            Text.literal("Configure the minimum percentage of blocks matching"),
+        drawContext.centeredText(
+            font,
+            Component.literal("Configure the minimum percentage of blocks matching"),
             width / 2,
             height / 2 - 80,
-            0xAAAAAA
+            0xFFAAAAAA.toInt()
         )
-        drawContext.drawCenteredTextWithShadow(
-            textRenderer,
-            Text.literal("to prompt schematic alignment."),
+        drawContext.centeredText(
+            font,
+            Component.literal("to prompt schematic alignment."),
             width / 2,
             height / 2 - 68,
-            0xAAAAAA
+            0xFFAAAAAA.toInt()
         )
     }
 
-    override fun close() {
+    override fun onClose() {
         LitematicaCenterConfig.save()
-        client?.setScreen(parent)
+        minecraft?.setScreen(parent)
     }
 
     class SimilaritySlider(
         x: Int, y: Int, width: Int, height: Int,
         initialValue: Double,
         private val onChange: (Double) -> Unit
-    ) : SliderWidget(
+    ) : AbstractSliderButton(
         x, y, width, height,
-        Text.literal("Matching Threshold: ${(initialValue * 100).toInt()}%"),
+        Component.literal("Matching Threshold: ${(initialValue * 100).toInt()}%"),
         initialValue
     ) {
         override fun updateMessage() {
-            message = Text.literal("Matching Threshold: ${(value * 100).toInt()}%")
+            setMessage(Component.literal("Matching Threshold: ${(value * 100).toInt()}%"))
         }
 
         override fun applyValue() {
             onChange(value)
         }
 
-        fun setValue(newValue: Double) {
+        fun setSliderValue(newValue: Double) {
             this.value = newValue
             updateMessage()
         }

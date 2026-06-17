@@ -2,18 +2,18 @@ package legaming.tech.litematicacenter.client;
 
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 
 public class LitematicaCenterClientLogic {
     public static void run(SchematicPlacement placement) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client == null) return;
         
-        ClientWorld world = client.world;
+        ClientLevel world = client.level;
         if (world == null) return;
         
         LitematicaSchematic schematic = placement.getSchematic();
@@ -22,12 +22,11 @@ public class LitematicaCenterClientLogic {
         StructureFingerprint fingerprint = StructureFingerprint.Companion.create(schematic);
         if (fingerprint == null) return;
 
-        ClientPlayerEntity player = client.player;
+        LocalPlayer player = client.player;
         if (player != null) {
-            player.sendMessage(
-                Text.literal("[LitematicaCenter] Searching for matching structures in the world...")
-                    .formatted(Formatting.YELLOW),
-                false
+            player.sendSystemMessage(
+                Component.literal("[LitematicaCenter] Searching for matching structures in the world...")
+                    .withStyle(ChatFormatting.YELLOW)
             );
         }
 

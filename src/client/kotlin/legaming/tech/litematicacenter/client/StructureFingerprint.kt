@@ -2,9 +2,9 @@ package legaming.tech.litematicacenter.client
 
 import fi.dy.masa.litematica.schematic.LitematicaSchematic
 import fi.dy.masa.litematica.schematic.container.LitematicaBlockStateContainer
-import net.minecraft.block.Block
-import net.minecraft.block.Blocks
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.core.BlockPos
 
 class StructureFingerprint(
     val anchorBlock: Block,
@@ -101,7 +101,7 @@ class StructureFingerprint(
 
             // Sort by distance to anchor Pos to ensure spatial spread
             allOtherPositions.sortBy { posPair ->
-                posPair.first.getSquaredDistance(anchorPos)
+                posPair.first.distSqr(anchorPos)
             }
 
             val step = if (allOtherPositions.size > 10) allOtherPositions.size / 10 else 1

@@ -2,8 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.3.21"
-    id("fabric-loom") version "1.15.5"
+    kotlin("jvm") version "2.4.0"
+    id("net.fabricmc.fabric-loom") version "1.17.11"
     id("maven-publish")
 }
 
@@ -42,24 +42,27 @@ repositories {
         name = "TerraformersMC"
         url = uri("https://maven.terraformersmc.com/")
     }
+    maven {
+        name = "Modrinth"
+        url = uri("https://api.modrinth.com/maven")
+    }
 }
 
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
 
-    modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
-    modImplementation("net.fabricmc:fabric-language-kotlin:${project.property("kotlin_loader_version")}")
+    implementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
+    implementation("net.fabricmc:fabric-language-kotlin:${project.property("kotlin_loader_version")}")
 
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
-    mappings("net.fabricmc:yarn:${project.property("yarn_mappings")}:v2")
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
 
-    // Litematica and MaLiLib dependencies via CurseMaven
-    modImplementation("curse.maven:malilib-303119:5647783")
-    modImplementation("curse.maven:litematica-308892:5647809")
+    // Litematica and MaLiLib dependencies via Modrinth
+    implementation("maven.modrinth:malilib:0.28.6")
+    implementation("maven.modrinth:litematica:0.27.6")
 
     // ModMenu dependency
-    modCompileOnly("com.terraformersmc:modmenu:11.0.2")
+    compileOnly("maven.modrinth:modmenu:18.0.0-beta.1")
 }
 
 tasks.processResources {
@@ -114,3 +117,4 @@ publishing {
         // retrieving dependencies.
     }
 }
+
