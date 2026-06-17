@@ -57,7 +57,7 @@ object StructureScanner {
                         val chunkX = playerChunkX + dx
                         val chunkZ = playerChunkZ + dz
 
-                        val chunk = world.getChunk(chunkX, chunkZ) ?: continue
+                        val chunk = world.chunkManager.getWorldChunk(chunkX, chunkZ, false) ?: continue
                         
                         // Scan chunk sections (16x16x16 blocks)
                         val sections = chunk.sectionArray
