@@ -49,7 +49,6 @@ class ModConfigScreen(private val parent: Screen) : Screen(Component.literal("Li
     }
 
     override fun extractRenderState(drawContext: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        extractBackground(drawContext, mouseX, mouseY, delta)
         super.extractRenderState(drawContext, mouseX, mouseY, delta)
 
         // Draw the title
